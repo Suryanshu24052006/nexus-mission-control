@@ -64,3 +64,33 @@ No errors, and latency was back to normal as soon as the spike ended.
 ## If you need more
 
 The next bottleneck is that one Node process uses one core. Options, roughly in order of effort: put a CDN in front of the static files, run on a bigger single instance, or move to Postgres with several app instances behind a load balancer and fan the SSE messages out through Postgres `LISTEN/NOTIFY`.
+
+## Live deployment (Render free tier)
+
+Tested against https://nexus-mission-control-kr09.onrender.com from India on 19 Dec 2026. This is deliberately **gentle**: reads only, 20 users, 20 seconds. Hammering a free shared instance tells you about Render's limits, not about this code, and can look like abuse.
+
+```bash
+npm run load -- --url https://nexus-mission-control-kr09.onrender.com --c 20 --d 20 --readonly
+```
+
+| users | requests | req/s | p50 | p95 | p99 | errors |
+|---|---|---|---|---|---|---|
+| 20 | 1,336 | 35 | 246ms | 327ms | 1,129ms | 0.22% (3 dropped connections, 0 server errors) |
+
+**Where the time goes.** A single request breaks down like this:
+
+| step | time |
+|---|---|
+| TCP connect to Cloudflare edge (Mumbai) | ~25ms |
+| TLS handshake done | ~50ms |
+| first byte back from the app | ~290ms |
+
+So about **240ms of every request is the trip from the Mumbai edge to Render's servers and back**. The app itself answers in ~4ms (see the laptop numbers above). Throughput is capped by the free plan's 0.1 CPU and by that round trip, not by the code. Deploying in a region close to your users, or on a paid instance, fixes both.
+
+**Rate limit, live.** 80 writes fired at once from one client: **41 accepted, 38 rejected with `429 Too Many Requests`** (1 dropped connection). That's the 30-request burst plus refill at 10/s, so `TRUST_PROXY=1` is working and the limiter sees real client IPs through Render's proxy.
+
+**Other live checks:**
+- `/api/health` → 200
+- CSP, `nosniff` and `X-Frame-Options: DENY` present
+- bad input → 400 with a clear message
+- SSE stream connects and says `hello`

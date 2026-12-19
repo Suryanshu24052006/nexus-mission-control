@@ -4,6 +4,8 @@
 
 A live task board for small teams in crunch week, built to feel like a spaceship console.
 
+**Live demo:** https://nexus-mission-control-kr09.onrender.com  _(free tier: the first visit after a quiet spell takes ~30s to wake up)_
+
 ![NEXUS dashboard: orbit view, mission list and live event stream](docs/dashboard.png)
 
 <p align="center"><img src="docs/mobile.png" alt="NEXUS on a phone" width="280" /></p>
@@ -133,7 +135,7 @@ npm run load      # 50 users for 15s, fails if p95 > 100ms
 npm run stress    # ramp to breaking point, spike, 500 live tabs
 ```
 
-On my laptop it serves about **1,500 req/s at p95 65ms** with 50 users, stays error-free up to 320 concurrent users, and pushes a change to **500 open tabs in about 30ms**. Full numbers, and the bottleneck the first load test caught, are in [TESTING.md](TESTING.md).
+On my laptop it serves about **1,500 req/s at p95 65ms** with 50 users, stays error-free up to 320 concurrent users, and pushes a change to **500 open tabs in about 30ms**. Full numbers, the bottleneck the first load test caught, and results from the live deployment are in [TESTING.md](TESTING.md).
 
 ## Deploying
 
