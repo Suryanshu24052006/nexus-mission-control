@@ -1,15 +1,41 @@
-# NEXUS
+<div align="center">
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Suryanshu24052006/nexus-mission-control)
+# ◈ NEXUS · Mission Control
 
-A live task board for small teams in crunch week, built to feel like a spaceship console.
+**A real-time collaborative task board: full-stack, zero dependencies, load- and stress-tested.**
 
-**Live demo:** https://nexus-mission-control-kr09.onrender.com  _(free tier: the first visit after a quiet spell takes ~30s to wake up)_
+[![Live demo](https://img.shields.io/badge/live%20demo-online-3fd8ff?style=for-the-badge)](https://nexus-mission-control-kr09.onrender.com)
+[![Tests](https://img.shields.io/badge/tests-10%2F10%20passing-7dff9b?style=for-the-badge)](TESTING.md)
+[![Node](https://img.shields.io/badge/node-22-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-ff3fb4?style=for-the-badge)](package.json)
+[![License](https://img.shields.io/badge/license-MIT-ffc24a?style=for-the-badge)](LICENSE)
 
-![NEXUS dashboard: orbit view, mission list and live event stream](docs/dashboard.png)
+[**Live demo**](https://nexus-mission-control-kr09.onrender.com) · [**Test results**](TESTING.md) · [**Architecture**](#architecture) · [**Run locally**](#running-it)
 
-<p align="center"><img src="docs/mobile.png" alt="NEXUS on a phone" width="280" /></p>
+<img src="docs/dashboard.png" alt="NEXUS dashboard: orbit view, mission list and live event stream" width="100%" />
 
+</div>
+
+## At a glance
+
+| | |
+|---|---|
+| **What it is** | A live task board for small teams. Every change shows up instantly in every open tab, and the canvas "orbit" view shows what's urgent at a glance. |
+| **Stack** | Node.js 22 · SQLite (`node:sqlite`, WAL) · Server-Sent Events · vanilla JS · Canvas 2D · CSS |
+| **Performance** | **~1,500 req/s** at **p95 65ms** (50 users) · no errors up to **320 concurrent users** · a change reaches **500 live tabs in ~30ms** |
+| **Quality** | 10 integration tests · load test with pass/fail budgets · stress test (ramp, spike, fan-out) · tested live in production |
+| **Security** | Rate limiting (token bucket) · CSP and security headers · input validation · parameterized SQL · XSS-safe rendering · path-traversal protection |
+| **Deployed** | Render, via an infrastructure-as-code blueprint (`render.yaml`), with a health check |
+
+## What this project demonstrates
+
+- **Backend engineering without a framework.** Routing, validation, error handling, gzip, ETags and graceful shutdown, all written on raw `node:http` to show I understand what Express does underneath.
+- **Real-time systems.** A Server-Sent Events hub that pushes every change to every client, with automatic reconnects and a connection cap.
+- **Finding performance problems with data, not guesses.** The first load test **failed** its own latency budget. I profiled the cause (re-serializing and gzipping the list on every read) and added a write-invalidated read cache: **715 → 1,539 req/s, p95 128ms → 65ms**. See [TESTING.md](TESTING.md).
+- **Production thinking.** Rate limiting behind a proxy, security headers, bounded tables, health checks, and honest notes on what the free-tier deployment can and can't do.
+- **Product and UX sense.** A keyboard-first command bar (`/done 3`, `Fix bug !crit #payments`), a responsive layout, reduced-motion support, focus states and screen-reader announcements.
+
+<p align="center"><img src="docs/mobile.png" alt="NEXUS on a phone" width="260" /></p>
 
 ## Why I built this
 
@@ -138,6 +164,8 @@ npm run stress    # ramp to breaking point, spike, 500 live tabs
 On my laptop it serves about **1,500 req/s at p95 65ms** with 50 users, stays error-free up to 320 concurrent users, and pushes a change to **500 open tabs in about 30ms**. Full numbers, the bottleneck the first load test caught, and results from the live deployment are in [TESTING.md](TESTING.md).
 
 ## Deploying
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Suryanshu24052006/nexus-mission-control)
 
 There's a `render.yaml`, so on [Render](https://render.com) you can choose **New → Blueprint**, point it at this repo, and it deploys. One catch: on the free tier the disk resets on every redeploy, so tasks don't survive. For a real team, attach a persistent disk or swap SQLite for Postgres.
 
