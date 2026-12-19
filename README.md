@@ -1,5 +1,7 @@
 # NEXUS
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Suryanshu24052006/nexus-mission-control)
+
 A live task board for small teams in crunch week, built to feel like a spaceship console.
 
 ## Why I built this
