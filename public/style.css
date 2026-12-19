@@ -61,3 +61,7 @@ main { position: relative; display: grid; grid-template-columns: 1.1fr 1.2fr; gr
 .log .k-create { color: var(--lime); } .log .k-delete { color: var(--red); } .log .k-status { color: var(--amber); }
 
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } .orbit-panel { grid-row: auto; } .stats { grid-template-columns: repeat(2, 1fr); } #orbit { height: 360px; } }
+
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 10; background: rgba(40, 5, 15, .95); border: 1px solid var(--red); color: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: 0 0 20px rgba(255, 74, 106, .35); animation: enter .25s ease; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

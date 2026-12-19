@@ -74,6 +74,16 @@ Fewer moving parts means it boots in milliseconds and deploys anywhere Node runs
 
 The server validates everything (title length, allowed priorities and statuses, progress 0–100), uses parameterized SQL everywhere, and the frontend escapes all user text before rendering it.
 
+## Tests
+
+```bash
+npm test          # 10 API integration tests
+npm run load      # 50 users for 15s, fails if p95 > 100ms
+npm run stress    # ramp to breaking point, spike, 500 live tabs
+```
+
+On my laptop it serves about **1,500 req/s at p95 65ms** with 50 users, stays error-free up to 320 concurrent users, and pushes a change to **500 open tabs in about 30ms**. Full numbers, and the bottleneck the first load test caught, are in [TESTING.md](TESTING.md).
+
 ## Deploying
 
 There's a `render.yaml`, so on [Render](https://render.com) you can choose **New → Blueprint**, point it at this repo, and it deploys. One catch: on the free tier the disk resets on every redeploy, so tasks don't survive. For a real team, attach a persistent disk or swap SQLite for Postgres.

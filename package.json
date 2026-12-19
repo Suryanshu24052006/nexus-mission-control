@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "description": "Real-time futuristic mission control board: Node + SQLite + Server-Sent Events, zero dependencies.",
   "main": "server.js",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node --no-warnings server.js",
-    "dev": "node --no-warnings --watch server.js"
+    "dev": "node --no-warnings --watch server.js",
+    "test": "node --no-warnings --test",
+    "load": "node --no-warnings scripts/loadtest.js",
+    "stress": "node --no-warnings scripts/stress.js"
   },
   "license": "MIT"
 }

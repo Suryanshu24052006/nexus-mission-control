@@ -16,6 +16,15 @@ async function req(method, url, body) {
   return data;
 }
 
+// Small toast for errors from list actions (rate limits, deleted-elsewhere, etc.)
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'alert'); t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+const safely = (fn) => async (e) => { try { await fn(e); } catch (ex) { toast('⚠ ' + ex.message); } };
+
 // ---- command bar: "Title words !high #sector" ----
 function parseCommand(text) {
   let priority = 'med', sector = 'core';
@@ -93,7 +102,7 @@ function renderList() {
       </div>
     </li>`).join('') : '<li class="empty">No missions in this sector. Launch one above.</li>';
 }
-$('list').addEventListener('click', async (e) => {
+$('list').addEventListener('click', safely(async (e) => {
   const btn = e.target.closest('button'); if (!btn) return;
   const id = btn.closest('.item').dataset.id;
   const m = missions.get(Number(id));
@@ -101,8 +110,8 @@ $('list').addEventListener('click', async (e) => {
     const status = NEXT[m.status];
     await req('PATCH', `/api/missions/${id}`, status === 'queued' ? { status, progress: 0 } : { status });
   } else if (btn.dataset.a === 'del') await req('DELETE', `/api/missions/${id}`);
-});
-$('list').addEventListener('change', async (e) => {
+}));
+$('list').addEventListener('change', safely(async (e) => {
   if (e.target.type !== 'range') return;
   const id = e.target.closest('.item').dataset.id;
   const progress = Number(e.target.value);
@@ -110,7 +119,7 @@ $('list').addEventListener('change', async (e) => {
   const body = { progress };
   if (m.status === 'queued' && progress > 0 && progress < 100) body.status = 'active';
   await req('PATCH', `/api/missions/${id}`, body);
-});
+}));
 document.querySelector('.filters').addEventListener('click', (e) => {
   if (!e.target.dataset.f) return;
   filter = e.target.dataset.f;
@@ -121,6 +130,7 @@ document.querySelector('.filters').addEventListener('click', (e) => {
 // ---- stats + log ----
 function renderStats(s) {
   $('sTotal').textContent = s.total; $('sQueued').textContent = s.queued;
+  document.title = (s.active ? `(${s.active}) ` : '') + 'NEXUS · Mission Control';
   $('sActive').textContent = s.active; $('sDone').textContent = s.done; $('sEff').textContent = s.efficiency + '%';
 }
 function addLog(ev) {
@@ -162,7 +172,11 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 function hashAngle(id) { return ((id * 2654435761) % 360) * Math.PI / 180; }
-function draw(t) {
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let frozen = 0;
+function draw(now) {
+  if (document.hidden) { requestAnimationFrame(draw); return; } // no wasted GPU in background tabs
+  const t = calm ? (frozen ||= now) : now; // reduced motion: draw a still frame
   const w = cv.clientWidth, h = cv.clientHeight, cx = w / 2, cy = h / 2;
   const base = Math.min(w, h) / 2 - 24;
   ctx.clearRect(0, 0, w, h);

@@ -3,9 +3,13 @@ services:
     name: nexus-mission-control
     runtime: node
     plan: free
-    buildCommand: echo "no dependencies"
+    buildCommand: echo "no dependencies to install"
     startCommand: node --no-warnings server.js
-    healthCheckPath: /api/stats
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: 22.19.0
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY   # Render sits behind a proxy; rate-limit by real client IP
+        value: "1"
