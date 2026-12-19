@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: API integration tests
+        run: npm test
+      - name: Load test (smoke)
+        # Shared CI runners are noisy, so this reports numbers without failing the build.
+        run: npm run load -- --c 20 --d 10
+        continue-on-error: true

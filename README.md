@@ -5,12 +5,14 @@
 **A real-time collaborative task board: full-stack, zero dependencies, load- and stress-tested.**
 
 [![Live demo](https://img.shields.io/badge/live%20demo-online-3fd8ff?style=for-the-badge)](https://nexus-mission-control-kr09.onrender.com)
-[![Tests](https://img.shields.io/badge/tests-10%2F10%20passing-7dff9b?style=for-the-badge)](TESTING.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/Suryanshu24052006/nexus-mission-control/ci.yml?branch=main&label=tests&style=for-the-badge)](https://github.com/Suryanshu24052006/nexus-mission-control/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-22-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-ff3fb4?style=for-the-badge)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-ffc24a?style=for-the-badge)](LICENSE)
 
 [**Live demo**](https://nexus-mission-control-kr09.onrender.com) · [**Test results**](TESTING.md) · [**Architecture**](#architecture) · [**Run locally**](#running-it)
+
+<sub>The demo is open: no login, so anyone can edit, and it resets to sample data when the free instance restarts. The first visit after a quiet spell takes ~30s to wake up.</sub>
 
 <img src="docs/dashboard.png" alt="NEXUS dashboard: orbit view, mission list and live event stream" width="100%" />
 
@@ -23,8 +25,8 @@
 | **What it is** | A live task board for small teams. Every change shows up instantly in every open tab, and the canvas "orbit" view shows what's urgent at a glance. |
 | **Stack** | Node.js 22 · SQLite (`node:sqlite`, WAL) · Server-Sent Events · vanilla JS · Canvas 2D · CSS |
 | **Performance** | **~1,500 req/s** at **p95 65ms** (50 users) · no errors up to **320 concurrent users** · a change reaches **500 live tabs in ~30ms** |
-| **Quality** | 10 integration tests · load test with pass/fail budgets · stress test (ramp, spike, fan-out) · tested live in production |
-| **Security** | Rate limiting (token bucket) · CSP and security headers · input validation · parameterized SQL · XSS-safe rendering · path-traversal protection |
+| **Quality** | 11 integration tests run in CI on every push · load test with pass/fail budgets · stress test (ramp, spike, fan-out) · smoke- and load-tested on the live deploy |
+| **Security** | Rate limiting (token bucket, spoof-resistant client IP behind the proxy) · CSP and security headers · input validation · parameterized SQL · all user text HTML-escaped before rendering · path-traversal protection |
 | **Deployed** | Render, via an infrastructure-as-code blueprint (`render.yaml`), with a health check |
 
 ## What this project demonstrates
@@ -72,7 +74,7 @@ Fix checkout bug !crit #payments     → new task, critical, in the "payments" s
 
 Press `/` anywhere to jump to the bar.
 
-**Open it in two tabs** (or on two machines) and change something. The other tab updates instantly, and the event log at the bottom records who did what and when.
+**Open it in two tabs** (or on two machines) and change something. The other tab updates instantly, and the event log at the bottom records what changed and when.
 
 ## Running it
 

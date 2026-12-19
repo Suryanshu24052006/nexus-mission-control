@@ -68,12 +68,19 @@ test('PATCH enforces progress rules and auto-completes', async () => {
   const d = await call('PATCH', '/api/missions/5', { status: 'done' });
   assert.equal(d.body.progress, 100, 'done sets progress to 100');
   assert.equal((await call('PATCH', '/api/missions/99999', { progress: 5 })).status, 404);
+  assert.equal((await call('PATCH', '/api/missions/4', { status: 'paused' })).status, 400);
 });
 
 test('DELETE removes and 404s on repeat', async () => {
   const created = (await call('POST', '/api/missions', { title: 'temp' })).body;
   assert.equal((await call('DELETE', `/api/missions/${created.id}`)).status, 200);
   assert.equal((await call('DELETE', `/api/missions/${created.id}`)).status, 404);
+});
+
+test('non-status edits are written to the event log', async () => {
+  await call('PATCH', '/api/missions/3', { title: 'Renamed task' });
+  const log = (await call('GET', '/api/events')).body;
+  assert.match(log.at(-1).message, /#3 updated: title = Renamed task/);
 });
 
 test('stats add up', async () => {
@@ -96,6 +103,7 @@ test('static files: security headers, traversal blocked, ETag caching', async ()
   assert.equal((await fetch(base + '/', { headers: { 'If-None-Match': etag } })).status, 304);
   // Encoded slash survives URL parsing and gets decoded by us: must be refused.
   assert.equal((await fetch(base + '/..%2fserver.js')).status, 403);
+  assert.equal((await fetch(base + '/%E0%A4%A')).status, 400, 'malformed escape is a 400, not a crash');
   // Encoded dots are collapsed by the URL parser before we see them: must not leak the file.
   assert.notEqual((await fetch(base + '/%2e%2e/server.js')).status, 200);
 });

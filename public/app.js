@@ -84,7 +84,17 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- list rendering ----
+// Don't rebuild the list under someone's finger: if a slider is mid-drag, render once they let go.
+let dragging = false, pendingRender = false;
+$('list').addEventListener('pointerdown', (e) => { if (e.target.type === 'range') dragging = true; });
+addEventListener('pointerup', () => setTimeout(() => {
+  if (!dragging) return;
+  dragging = false;
+  if (pendingRender) { pendingRender = false; renderList(); }
+}, 60)); // after the slider's own change event has fired
+
 function renderList() {
+  if (dragging) { pendingRender = true; return; }
   const items = [...missions.values()]
     .filter((m) => filter === 'all' || m.status === filter)
     .sort((a, b) => RING[a.priority] - RING[b.priority] || b.id - a.id);
@@ -146,13 +156,13 @@ function addLog(ev) {
 // ---- live sync ----
 function connect() {
   const es = new EventSource('/api/stream');
-  es.addEventListener('hello', async () => {
+  es.addEventListener('hello', safely(async () => {
     $('link').classList.add('on'); $('linkText').textContent = 'UPLINK STABLE';
     const [list, stats, events] = await Promise.all([req('GET', '/api/missions'), req('GET', '/api/stats'), req('GET', '/api/events')]);
     missions.clear(); list.forEach((m) => missions.set(m.id, m));
     renderList(); renderStats(stats);
     $('log').innerHTML = ''; events.forEach(addLog);
-  });
+  }));
   es.addEventListener('upsert', (e) => { const m = JSON.parse(e.data); missions.set(m.id, m); renderList(); });
   es.addEventListener('remove', (e) => { missions.delete(JSON.parse(e.data).id); renderList(); });
   es.addEventListener('stats', (e) => renderStats(JSON.parse(e.data)));

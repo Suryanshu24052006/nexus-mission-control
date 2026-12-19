@@ -4,7 +4,7 @@ Three layers, all with zero dependencies:
 
 | Command | What it checks | Time |
 |---|---|---|
-| `npm test` | 10 API integration tests: validation, auto-complete rules, 404/405/413/415, security headers, path traversal, ETag 304s, SSE delivery, rate limiting | ~1s |
+| `npm test` | 11 API integration tests (also run by GitHub Actions on every push): validation, auto-complete rules, 404/405/413/415, security headers, path traversal, ETag 304s, SSE delivery, rate limiting | ~1s |
 | `npm run load` | 50 users of realistic traffic for 15s, failing if p95 > 100ms, p99 > 250ms or errors > 0.5% | 15s |
 | `npm run stress` | Ramp to the breaking point, then a sudden spike, then 500 live SSE tabs | ~1.5 min |
 

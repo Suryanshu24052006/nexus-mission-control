@@ -172,8 +172,8 @@ function createApp({
   }
   // Read cache: the board is read far more than it's written, so build each JSON
   // (and its gzip) once per change instead of once per request.
-  let cached = { list: null, stats: null };
-  const invalidate = () => { cached = { list: null, stats: null }; };
+  let cached = { list: null, stats: null, statsObj: null };
+  const invalidate = () => { cached = { list: null, stats: null, statsObj: null }; };
   function packed(body) {
     const raw = Buffer.from(JSON.stringify(body));
     return { raw, gz: raw.length > 1024 ? zlib.gzipSync(raw, { level: 4 }) : null };
@@ -188,7 +188,15 @@ function createApp({
   function currentStats() { return (cached.statsObj ||= stats()); }
 
   function clientIp(req) {
-    if (trustProxy && req.headers['x-forwarded-for']) return req.headers['x-forwarded-for'].split(',')[0].trim();
+    if (trustProxy) {
+      // Cloudflare (in front of Render) overwrites CF-Connecting-IP, so a client can't fake it.
+      const cf = req.headers['cf-connecting-ip'];
+      if (cf) return cf.trim();
+      // Otherwise take the right-most X-Forwarded-For hop: the one our own proxy appended.
+      // The left-most entries come from the client and can be anything.
+      const xff = req.headers['x-forwarded-for'];
+      if (xff) return xff.split(',').at(-1).trim();
+    }
     return req.socket.remoteAddress;
   }
 
@@ -205,7 +213,7 @@ function createApp({
       return send(req, res, 200, { ok: true, uptime: Math.round(process.uptime()), streams: clients.size, missions: q.count.get().n });
     }
     if (url.pathname === '/api/stream') {
-      if (clients.size >= maxStreams) throw new HttpError(503, 'Too many live connections');
+      if (clients.size >= maxStreams) { res.setHeader('Retry-After', '5'); throw new HttpError(503, 'Too many live connections'); }
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
       res.write(`retry: 3000\nevent: hello\ndata: ${JSON.stringify({ clients: clients.size + 1 })}\n\n`);
       clients.add(res);
@@ -233,6 +241,7 @@ function createApp({
       if (!row) throw new HttpError(404, 'Mission not found');
       invalidate(); broadcast('upsert', row); broadcast('stats', currentStats());
       if (v.status) logEvent('status', `Mission #${id} → ${v.status.toUpperCase()}`);
+      else logEvent('edit', `Mission #${id} updated: ${keys.map((k) => `${k} = ${v[k]}`).join(', ')}`);
       return send(req, res, 200, row);
     }
     if (m && req.method === 'DELETE') {
@@ -251,7 +260,9 @@ function createApp({
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
   const cache = new Map(); // tiny in-memory cache: the frontend is three small files
   function serveStatic(req, res, pathname) {
-    const file = path.normalize(path.join(PUBLIC, pathname === '/' ? 'index.html' : decodeURIComponent(pathname)));
+    let rel;
+    try { rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname); } catch { res.writeHead(400, { 'Content-Type': 'text/plain' }); return res.end('Bad path'); }
+    const file = path.normalize(path.join(PUBLIC, rel));
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
     const hit = cache.get(file);
     const respond = (entry) => {
