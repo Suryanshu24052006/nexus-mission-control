@@ -87,7 +87,7 @@ npm run load -- --url https://nexus-mission-control-kr09.onrender.com --c 20 --d
 
 So about **240ms of every request is the trip from the Mumbai edge to Render's servers and back**. The app itself answers in ~4ms (see the laptop numbers above). Throughput is capped by the free plan's 0.1 CPU and by that round trip, not by the code. Deploying in a region close to your users, or on a paid instance, fixes both.
 
-**Rate limit, live.** 80 writes fired at once from one client: **41 accepted, 38 rejected with `429 Too Many Requests`** (1 dropped connection). That's the 30-request burst plus refill at 10/s, so `TRUST_PROXY=1` is working and the limiter sees real client IPs through Render's proxy.
+**Rate limit, live.** 80 writes fired at once from one client: **41 accepted, 38 rejected with `429 Too Many Requests`** (1 dropped connection). That matches the 30-request burst plus refill at 10/s, so the limiter works behind Render's proxy. (A single client can't prove `TRUST_PROXY=1` separates different users; that would need two clients on different networks.)
 
 **Other live checks:**
 - `/api/health` → 200
