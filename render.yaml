@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: nexus-mission-control
+    runtime: node
+    plan: free
+    buildCommand: echo "no dependencies"
+    startCommand: node --no-warnings server.js
+    healthCheckPath: /api/stats
+    envVars:
+      - key: NODE_VERSION
+        value: 22.19.0

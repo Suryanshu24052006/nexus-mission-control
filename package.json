@@ -1,0 +1,12 @@
+{
+  "name": "nexus-mission-control",
+  "version": "1.0.0",
+  "description": "Real-time futuristic mission control board: Node + SQLite + Server-Sent Events, zero dependencies.",
+  "main": "server.js",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js"
+  },
+  "license": "MIT"
+}

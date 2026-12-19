@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEXUS · Mission Control</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <header>
+    <div class="brand"><span class="logo">◈</span> NEXUS <small>MISSION CONTROL</small></div>
+    <div class="status"><span id="link" class="dot"></span><span id="linkText">LINKING…</span> · <span id="clock">--:--:--</span></div>
+  </header>
+
+  <section class="stats">
+    <div class="tile"><label>TOTAL</label><b id="sTotal">0</b></div>
+    <div class="tile"><label>QUEUED</label><b id="sQueued">0</b></div>
+    <div class="tile active"><label>ACTIVE</label><b id="sActive">0</b></div>
+    <div class="tile done"><label>COMPLETE</label><b id="sDone">0</b></div>
+    <div class="tile"><label>EFFICIENCY</label><b id="sEff">0%</b></div>
+  </section>
+
+  <form id="cmd" class="cmd" autocomplete="off">
+    <span class="prompt">&gt;_</span>
+    <input id="cmdInput" placeholder="Launch mission… e.g.  Train vision model !high #ai   (press / to focus)" maxlength="160" />
+    <button>LAUNCH</button>
+  </form>
+  <p id="cmdErr" class="err" hidden></p>
+
+  <main>
+    <section class="panel orbit-panel">
+      <h2>ORBITAL VIEW <span class="hint">inner ring = critical · hover a node</span></h2>
+      <canvas id="orbit"></canvas>
+      <div id="tip" class="tip" hidden></div>
+    </section>
+
+    <section class="panel">
+      <h2>MISSIONS
+        <span class="filters">
+          <button data-f="all" class="on">ALL</button><button data-f="queued">QUEUED</button><button data-f="active">ACTIVE</button><button data-f="done">DONE</button>
+        </span>
+      </h2>
+      <ul id="list" class="list"></ul>
+    </section>
+
+    <section class="panel log-panel">
+      <h2>EVENT STREAM</h2>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
