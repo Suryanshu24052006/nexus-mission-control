@@ -4,6 +4,11 @@
 
 A live task board for small teams in crunch week, built to feel like a spaceship console.
 
+![NEXUS dashboard: orbit view, mission list and live event stream](docs/dashboard.png)
+
+<p align="center"><img src="docs/mobile.png" alt="NEXUS on a phone" width="280" /></p>
+
+
 ## Why I built this
 
 Every team I've seen in the last week before a launch ends up with the same mess: a Trello board nobody refreshes, a Slack thread with the real status, and someone asking "wait, is the login bug fixed?" in standup.
@@ -50,6 +55,50 @@ npm start
 ```
 
 Then open http://localhost:4173. To get the sample data back, delete `nexus.db` and restart.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser tabs"]
+        UI["Command bar + list<br/>(app.js)"]
+        ORB["Orbit view<br/>(canvas)"]
+    end
+    subgraph Server["Node 22 · server.js"]
+        RL["Rate limiter<br/>30 burst · 10/s per IP"]
+        API["REST API<br/>validate → write"]
+        CACHE["Read cache<br/>JSON + gzip per change"]
+        HUB["SSE hub<br/>broadcast to all tabs"]
+    end
+    DB[("SQLite · WAL<br/>missions + events")]
+
+    UI -- "POST / PATCH / DELETE" --> RL --> API
+    API -- "INSERT / UPDATE" --> DB
+    API -- "invalidate" --> CACHE
+    UI -- "GET" --> CACHE
+    CACHE -. "miss" .-> DB
+    API -- "upsert · stats · log" --> HUB
+    HUB == "text/event-stream" ==> UI
+    UI --> ORB
+```
+
+### What happens when someone finishes a task
+
+```mermaid
+sequenceDiagram
+    actor A as You (tab 1)
+    participant S as server.js
+    participant D as SQLite
+    actor B as Teammate (tab 2)
+    A->>S: /done 3  →  PATCH /api/missions/3 {status: done}
+    S->>S: rate limit + validate
+    S->>D: UPDATE … RETURNING *  (progress forced to 100)
+    S->>S: drop read cache
+    S-->>A: 200 updated mission
+    S--)A: SSE upsert + stats + log
+    S--)B: SSE upsert + stats + log
+    Note over A,B: both orbit views move the node to green within ~30 ms
+```
 
 ## The stack, and why it's this small
 
@@ -98,4 +147,4 @@ There's a `render.yaml`, so on [Render](https://render.com) you can choose **New
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Suryanshu
