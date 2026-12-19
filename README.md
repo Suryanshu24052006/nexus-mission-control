@@ -1,70 +1,88 @@
-# ◈ NEXUS — Mission Control
+# NEXUS
 
-A real-time, sci-fi styled mission board. Every launch, status change and progress update is written to SQLite and pushed instantly to every open tab over Server-Sent Events.
+A live task board for small teams in crunch week, built to feel like a spaceship console.
 
-**Zero dependencies:** the server, database and live sync all use Node built-ins. There's nothing to `npm install`.
+## Why I built this
 
-## Features
+Every team I've seen in the last week before a launch ends up with the same mess: a Trello board nobody refreshes, a Slack thread with the real status, and someone asking "wait, is the login bug fixed?" in standup.
 
-- **Command bar launch.** Type `Train vision model !high #ai`: `!low|!med|!high|!crit` sets priority and `#sector` sets the sector. Press `/` to focus it from anywhere.
-- **Orbital view (canvas).** Each mission is a glowing node. The ring shows priority (inner = critical), colour shows status (grey queued, cyan active, green done), size and the outer arc show progress, and speed rises when a mission is active. Hover a node for details.
-- **Live multi-client sync.** Open two tabs, change one, and watch the other update. The header shows uplink status and reconnects automatically.
-- **Mission list.** Filter by status, drag the progress slider (moving it auto-activates a queued mission, 100% completes it), cycle status, or decommission a mission.
-- **Telemetry tiles.** Total, queued, active, complete, and efficiency (average progress).
-- **Event stream.** A persistent, terminal-style audit log of every action.
-- **Hardened API.** Inputs are validated, SQL is parameterized, output is HTML-escaped on the client, static paths are traversal-safe, and request bodies are size-capped.
+I wanted one screen you could leave open on a second monitor (or the office TV) that:
 
-## Stack
+1. **updates by itself** the moment anyone changes anything,
+2. shows **what's on fire at a glance**, without reading a single card, and
+3. can be driven **entirely from the keyboard**, because nobody wants to click through modals at 11pm.
 
-| Layer | Tech |
-|---|---|
-| Server | Node.js 22+ `node:http` |
-| Database | `node:sqlite` (file: `nexus.db`, created and seeded on first run) |
-| Realtime | Server-Sent Events (`/api/stream`) |
-| Client | Vanilla JS, Canvas 2D, CSS (glassmorphism + neon HUD) |
+The sci-fi look isn't just for fun. A glowing node orbiting close to the core is easier to spot from across a room than a red label on card #47.
 
-## Run
+## How it works
 
-Requires **Node.js 22.5 or newer**.
+**The orbit view is the board.** Every task is a node:
+
+- **Ring = priority.** The inner ring is critical and the outer ring is low. If the inner ring is busy, you have a problem.
+- **Colour = status.** Grey is queued, cyan is in progress, green is done.
+- **Size and outer arc = progress.**
+- **Speed:** tasks someone is actively working on orbit fast, and stalled ones barely move. A crowd of slow grey dots near the centre is your standup agenda.
+
+**The command bar does everything:**
+
+```
+Fix checkout bug !crit #payments     → new task, critical, in the "payments" sector
+/start 3                             → start task #3
+/p 3 60                              → set #3 to 60%
+/done 3                              → finish it
+/reset 3                             → back to the queue
+/del 3                               → delete it
+/f active                            → show only active tasks
+```
+
+Press `/` anywhere to jump to the bar.
+
+**Open it in two tabs** (or on two machines) and change something. The other tab updates instantly, and the event log at the bottom records who did what and when.
+
+## Running it
+
+You need Node 22.5 or newer. That's it, there's nothing to `npm install`.
 
 ```bash
-cd nexus
-npm start          # or: node --no-warnings server.js
+npm start
 ```
 
-Open http://localhost:4173. Set `PORT=xxxx` to change the port, and use `npm run dev` for auto-restart on file changes.
+Then open http://localhost:4173. To get the sample data back, delete `nexus.db` and restart.
 
-## API
+## The stack, and why it's this small
 
-| Method | Path | Body / notes |
+I deliberately kept this to zero dependencies:
+
+- **`node:http`** instead of Express. The API is seven routes, so it doesn't need a framework.
+- **`node:sqlite`**, built into Node 22. It writes a real file and supports real SQL, with no native build step.
+- **Server-Sent Events** instead of WebSockets. Updates only flow server → browser (writes go through normal REST calls), and SSE reconnects by itself.
+- **Plain JS and a `<canvas>`** on the frontend. The orbit animation is about 60 lines.
+
+Fewer moving parts means it boots in milliseconds and deploys anywhere Node runs.
+
+### API
+
+| Method | Path | What it does |
 |---|---|---|
-| GET | `/api/missions` | All missions, sorted by priority |
-| POST | `/api/missions` | `{ title, priority?, sector? }` → 201 |
-| PATCH | `/api/missions/:id` | Any of `{ title, sector, priority, status, progress }` |
-| DELETE | `/api/missions/:id` | Removes the mission |
-| GET | `/api/stats` | `{ total, queued, active, done, efficiency }` |
-| GET | `/api/events` | Last 40 log events |
-| GET | `/api/stream` | SSE: `hello`, `upsert`, `remove`, `stats`, `log`, `ping` |
+| GET | `/api/missions` | All tasks, most urgent first |
+| POST | `/api/missions` | Create: `{ title, priority?, sector? }` |
+| PATCH | `/api/missions/:id` | Update any of `title, sector, priority, status, progress` |
+| DELETE | `/api/missions/:id` | Delete |
+| GET | `/api/stats` | Counts plus average progress |
+| GET | `/api/events` | Last 40 log entries |
+| GET | `/api/stream` | Live updates (SSE) |
 
-Validation: `title` 1–120 chars; `priority ∈ low|med|high|crit`; `status ∈ queued|active|done`; `progress` integer 0–100; `sector` matches `[a-z0-9-]{1,20}`.
+The server validates everything (title length, allowed priorities and statuses, progress 0–100), uses parameterized SQL everywhere, and the frontend escapes all user text before rendering it.
 
-## Project structure
+## Deploying
 
-```
-nexus/
-├── server.js        # HTTP server, REST API, SSE hub, SQLite schema + seed
-├── package.json
-└── public/
-    ├── index.html   # HUD layout
-    ├── style.css    # neon / glass theme, responsive
-    └── app.js       # state, command parser, live sync, orbital renderer
-```
+There's a `render.yaml`, so on [Render](https://render.com) you can choose **New → Blueprint**, point it at this repo, and it deploys. One catch: on the free tier the disk resets on every redeploy, so tasks don't survive. For a real team, attach a persistent disk or swap SQLite for Postgres.
 
-## Ideas for next steps
+## What I'd add next
 
-- Auth plus per-user boards
-- Drag nodes between rings to re-prioritize
-- AI "mission planner" that splits a goal into sub-missions
+- Names on actions ("Priya moved #3 to done") with simple auth
+- Drag a node to another ring to change its priority
+- A daily snapshot, so you can scrub back and see how the week went
 
 ## License
 

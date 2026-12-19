@@ -1,5 +1,7 @@
-// NEXUS Mission Control — zero-dependency full-stack server
-// Node 22+: built-in http + node:sqlite + Server-Sent Events for live sync.
+// NEXUS server.
+// No Express, no ORM, no socket library: Node 22 ships an HTTP server and SQLite,
+// and Server-Sent Events are plenty for one-way "something changed" pushes.
+// Every write goes to the DB first, then gets broadcast to all open tabs.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,14 +31,15 @@ db.exec(`
 
 if (db.prepare('SELECT COUNT(*) AS n FROM missions').get().n === 0) {
   const seed = db.prepare('INSERT INTO missions (title, sector, priority, status, progress) VALUES (?,?,?,?,?)');
+  // A small team's week before a launch: the kind of board this was made for.
   [
-    ['Calibrate quantum relay', 'ops', 'high', 'active', 45],
-    ['Deploy edge inference nodes', 'infra', 'crit', 'queued', 0],
-    ['Refactor telemetry pipeline', 'core', 'med', 'active', 70],
-    ['Design holo-onboarding flow', 'ux', 'low', 'queued', 0],
-    ['Patch orbital auth gateway', 'security', 'crit', 'done', 100],
+    ['Rotate the leaked staging API key', 'security', 'crit', 'done', 100],
+    ['Fix login timeout on slow 3G', 'auth', 'crit', 'active', 30],
+    ['Finish new onboarding before Friday demo', 'ux', 'high', 'active', 60],
+    ['Move image uploads to edge storage', 'infra', 'med', 'queued', 0],
+    ['Write v2 release notes', 'docs', 'low', 'queued', 0],
   ].forEach((m) => seed.run(...m));
-  db.prepare("INSERT INTO events (kind, message) VALUES ('system', 'NEXUS core online. 5 missions loaded.')").run();
+  db.prepare("INSERT INTO events (kind, message) VALUES ('system', 'Board ready. 5 missions loaded. Type /done 2 to try a command.')").run();
 }
 
 const PRIORITIES = ['low', 'med', 'high', 'crit'];

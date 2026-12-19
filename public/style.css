@@ -30,6 +30,8 @@ header { position: relative; display: flex; justify-content: space-between; alig
 .cmd button, .filters button, .act { font: inherit; cursor: pointer; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); border-radius: 6px; padding: 6px 14px; letter-spacing: 2px; transition: .15s; }
 .cmd button:hover, .filters button.on, .act:hover { background: var(--cyan); color: #001018; box-shadow: 0 0 14px var(--cyan); }
 .err { margin: 6px 28px 0; color: var(--red); }
+.keys { position: relative; margin: 8px 30px 0; font-size: 11px; color: var(--dim); letter-spacing: .5px; }
+.keys kbd, .keys code { color: var(--cyan); background: rgba(63, 216, 255, .08); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font: inherit; }
 
 main { position: relative; display: grid; grid-template-columns: 1.1fr 1.2fr; grid-template-rows: auto auto; gap: 16px; padding: 18px 28px 28px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; backdrop-filter: blur(8px); min-width: 0; }

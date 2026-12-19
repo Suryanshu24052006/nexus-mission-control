@@ -23,9 +23,10 @@
 
   <form id="cmd" class="cmd" autocomplete="off">
     <span class="prompt">&gt;_</span>
-    <input id="cmdInput" placeholder="Launch mission… e.g.  Train vision model !high #ai   (press / to focus)" maxlength="160" />
+    <input id="cmdInput" placeholder="What needs doing?  e.g.  Fix checkout bug !crit #payments" maxlength="160" />
     <button>LAUNCH</button>
   </form>
+  <p class="keys"><kbd>/</kbd> focus · <code>!crit !high !med !low</code> priority · <code>#sector</code> · <code>/start 3</code> <code>/done 3</code> <code>/p 3 60</code> <code>/reset 3</code> <code>/del 3</code> <code>/f active</code></p>
   <p id="cmdErr" class="err" hidden></p>
 
   <main>

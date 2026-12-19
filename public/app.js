@@ -25,17 +25,50 @@ function parseCommand(text) {
     .replace(/\s+/g, ' ').trim();
   return { title, priority, sector };
 }
+// Slash commands, so you never have to touch the mouse:
+//   /start 3   /done 3   /reset 3   /del 3   /p 3 60   /f active
+async function runSlash(text) {
+  const [cmd, a, b] = text.slice(1).trim().split(/\s+/);
+  if (cmd === 'f' || cmd === 'filter') {
+    const btn = document.querySelector(`.filters button[data-f="${a || 'all'}"]`);
+    if (!btn) throw new Error('Filter is one of: all, queued, active, done');
+    return btn.click();
+  }
+  const id = Number(a);
+  if (!missions.has(id)) throw new Error(`No mission #${a ?? '?'}. Try /done 3`);
+  const url = `/api/missions/${id}`;
+  switch (cmd) {
+    case 'start': return req('PATCH', url, { status: 'active' });
+    case 'done': return req('PATCH', url, { status: 'done' });
+    case 'reset': return req('PATCH', url, { status: 'queued', progress: 0 });
+    case 'del': case 'rm': return req('DELETE', url);
+    case 'p': {
+      const progress = Number(b);
+      const body = { progress };
+      if (progress > 0 && progress < 100) body.status = 'active';
+      return req('PATCH', url, body);
+    }
+    default: throw new Error(`Unknown command /${cmd}. Use /start /done /reset /del /p /f`);
+  }
+}
+
 $('cmd').addEventListener('submit', async (e) => {
   e.preventDefault();
   const input = $('cmdInput');
   const err = $('cmdErr');
   err.hidden = true;
+  // Clear right away so fast typists can queue the next command; put it back if it fails.
+  const text = input.value.trim();
+  input.value = '';
   try {
-    const m = parseCommand(input.value);
+    if (text.startsWith('/')) return await runSlash(text);
+    const m = parseCommand(text);
     if (!m.title) throw new Error('Mission needs a title.');
     await req('POST', '/api/missions', m);
-    input.value = '';
-  } catch (ex) { err.textContent = '⚠ ' + ex.message; err.hidden = false; }
+  } catch (ex) {
+    if (!input.value) input.value = text;
+    err.textContent = '⚠ ' + ex.message; err.hidden = false;
+  }
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('cmdInput').focus(); }
