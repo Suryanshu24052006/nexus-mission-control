@@ -88,6 +88,10 @@ Then open http://localhost:4173. To get the sample data back, delete `nexus.db` 
 
 ## Architecture
 
+[![Animated 3D diagram of how NEXUS works](docs/how-it-works-3d.webp)](https://suryanshu24052006.github.io/Suryanshu24052006/#nexus)
+
+<sub>Click the diagram to rotate it in 3D.</sub>
+
 ```mermaid
 flowchart LR
     subgraph Browser["Browser tabs"]
